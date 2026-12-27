@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+body { font-family: sans-serif; text-align: center; }
+input, #annuler, #sms { display: block; margin: 16px auto; padding: 14px; font-size: 18px; }
+[hidden] { display: none !important; }
+#sos { width: 200px; height: 200px; border-radius: 50%;
+  border: 0; background: red; color: white; font-size: 50px; }
+</style>
+</head>
+<body>
+<h1>VigiCongo</h1>
+<input id="numero" type="tel" placeholder="Numéro d'un proche">
+<p id="message">Besoin d'aide ?</p>
+<button id="sos" onclick="alerte()">SOS</button>
+<button id="annuler" onclick="annuler()">Annuler</button>
+<a id="sms" hidden>Ouvrir le SMS</a>
+<script>
+let minuteur;
+let position = "";
+let numero = "";
+const message = document.getElementById("message");
+const sms = document.getElementById("sms");
+
+function alerte() {
+  clearInterval(minuteur);
+  sms.hidden = true;
+  numero = document.getElementById("numero").value.replaceAll(" ", "");
+  if (numero === "") {
+    message.textContent = "Entre d'abord un numéro.";
+    return;
+  }
+  chercherPosition();
+  let temps = 5;
+  message.textContent = "Alerte dans " + temps;
+  minuteur = setInterval(function () {
+    temps = temps - 1;
+    if (temps > 0) {
+      message.textContent = "Alerte dans " + temps;
+    } else {
+      clearInterval(minuteur);
+      preparerSMS();
+      sms.hidden = false;
+    }
+  }, 1000);
+}
+
+function chercherPosition() {
+  position = "";
+  if (!navigator.geolocation) return;
+  navigator.geolocation.getCurrentPosition(function (p) {
+    position = p.coords.latitude + "," + p.coords.longitude;
+    if (!sms.hidden) preparerSMS();
+  }, function () {}, { enableHighAccuracy: true });
+}
+
+function preparerSMS() {
+  let texte = "TEST VigiCongo : j'ai besoin d'aide.";
+  if (position !== "") {
+    texte += " Ma position : https://maps.google.com/?q=" + position;
+    message.textContent = "Alerte prête avec ta position.";
+  } else {
+    message.textContent = "Alerte prête, sans position pour l'instant.";
+  }
+  sms.href = "sms:" + numero + "?body=" + encodeURIComponent(texte);
+}
+
+function annuler() {
+  clearInterval(minuteur);
+  sms.hidden = true;
+  message.textContent = "Alerte annulée.";
+}
+</script>
+</body>
+</html>
