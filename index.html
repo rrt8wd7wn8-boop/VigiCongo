@@ -10,9 +10,24 @@ input, #annuler { display: block; margin: 10px auto; padding: 12px; font-size: 1
 #liens a { display: block; padding: 14px; font-size: 18px; }
 #sos { width: 200px; height: 200px; border-radius: 50%;
   border: 0; background: red; color: white; font-size: 50px; }
+select, .champ, .btn { display: block; margin: 10px auto; padding: 12px; font-size: 18px; }
+#trajetLiens a { display: block; padding: 14px; font-size: 18px; }
+details { text-align: left; margin: 8px 0; }
+summary { padding: 10px; font-size: 18px; }
+#menu > summary { font-size: 30px; list-style: none; }
 </style>
 </head>
 <body>
+<details id="menu">
+<summary aria-label="Menu">&#9776;</summary>
+<details><summary>Mode d'emploi</summary><ol>
+<li>Entre les numéros de tes proches et préviens-les.</li>
+<li>En danger, touche SOS, attends 5 secondes, puis envoie le SMS à chaque proche.</li>
+<li>Avant un trajet, remplis « Suivre mon trajet » et envoie le SMS de départ.</li>
+<li>À l'arrivée, envoie le SMS d'arrivée.</li></ol></details>
+<details><summary>Aide</summary><p>VigiCongo ne remplace pas la police ni les secours. Si un SMS ne part pas, vérifie ton crédit et le réseau, ou appelle directement.</p></details>
+<details><summary>Mises à jour</summary><p>Version 2 : trajet et menu.</p><button class="btn" onclick="location.reload()">Actualiser</button></details>
+</details>
 <h1>VigiCongo</h1>
 <input type="tel" placeholder="Proche 1">
 <input type="tel" placeholder="Proche 2">
@@ -21,11 +36,20 @@ input, #annuler { display: block; margin: 10px auto; padding: 12px; font-size: 1
 <button id="sos" onclick="alerte()">SOS</button>
 <button id="annuler" onclick="annuler()">Annuler</button>
 <div id="liens"></div>
+<hr>
+<h2>Suivre mon trajet</h2>
+<input class="champ" id="destination" placeholder="Destination">
+<select id="transport" aria-label="Transport"><option>taxi</option><option>moto</option><option>bus</option><option>à pied</option></select>
+<input class="champ" id="plaque" placeholder="Plaque (facultatif)">
+<button class="btn" onclick="trajet(false)">Je pars</button>
+<button class="btn" onclick="trajet(true)">Je suis arrivé(e)</button>
+<p id="trajetMessage" aria-live="polite"></p>
+<div id="trajetLiens"></div>
 <script>
 let minuteur;
 let position = "";
 let pret = false;
-const champs = document.querySelectorAll("input");
+const champs = document.querySelectorAll("input[type=tel]");
 const message = document.getElementById("message");
 const liens = document.getElementById("liens");
 
@@ -97,6 +121,35 @@ function annuler() {
   liens.innerHTML = "";
   message.textContent = "Alerte annulée.";
 }
+
+const zone = document.getElementById("trajetLiens");
+const info = document.getElementById("trajetMessage");
+
+function trajet(arrive) {
+  zone.innerHTML = "";
+  const lieu = document.getElementById("destination").value.trim();
+  const moyen = document.getElementById("transport").value;
+  const plaque = document.getElementById("plaque").value.trim();
+  if (numeros().length === 0 || lieu === "") {
+    info.textContent = "Entre au moins un numéro et la destination.";
+    return;
+  }
+  const texte = arrive
+    ? "VigiCongo : je suis bien arrivé(e) à " + lieu + "."
+    : "VigiCongo : je pars pour " + lieu + " (" + moyen + (plaque ? ", plaque " + plaque : "") + "). Je te préviens à mon arrivée.";
+  info.textContent = arrive ? "SMS d'arrivée prêt." : "SMS de départ prêt.";
+  numeros().forEach(function (n) {
+    const a = document.createElement("a");
+    a.href = "sms:" + n + "?body=" + encodeURIComponent(texte);
+    a.textContent = "Envoyer à " + n;
+    zone.appendChild(a);
+  });
+}
+
+document.querySelectorAll("input, select").forEach(c => c.addEventListener("input", () => {
+  zone.innerHTML = "";
+  info.textContent = "";
+}));
 
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").then(() => navigator.serviceWorker.ready).then(() => {
